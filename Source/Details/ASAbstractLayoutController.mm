@@ -7,9 +7,9 @@
 //  Licensed under Apache 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //
 
-#import <AsyncDisplayKit/ASAbstractLayoutController.h>
-#import <AsyncDisplayKit/ASAbstractLayoutController+FrameworkPrivate.h>
-#import <AsyncDisplayKit/ASAssert.h>
+#import "ASAbstractLayoutController.h"
+#import "ASAbstractLayoutController+FrameworkPrivate.h"
+#import "ASAssert.h"
 
 ASRangeTuningParameters const ASRangeTuningParametersZero = {};
 
@@ -81,15 +81,15 @@ CGRect CGRectExpandToRangeWithScrollableDirections(CGRect rect, ASRangeTuningPar
 }
 
 @interface ASAbstractLayoutController () {
-  std::vector<std::vector<ASRangeTuningParameters>> _tuningParameters;
+  std::vector<std::vector<ASRangeTuningParameters> > _tuningParameters;
 }
 @end
 
 @implementation ASAbstractLayoutController
 
-+ (std::vector<std::vector<ASRangeTuningParameters>>)defaultTuningParameters
++ (std::vector<std::vector<ASRangeTuningParameters> >)defaultTuningParameters
 {
-  auto tuningParameters = std::vector<std::vector<ASRangeTuningParameters>> (ASLayoutRangeModeCount, std::vector<ASRangeTuningParameters> (ASLayoutRangeTypeCount));
+  auto tuningParameters = std::vector<std::vector<ASRangeTuningParameters> > (ASLayoutRangeModeCount, std::vector<ASRangeTuningParameters> (ASLayoutRangeTypeCount));
 
   tuningParameters[ASLayoutRangeModeFull][ASLayoutRangeTypeDisplay] = {
     .leadingBufferScreenfuls = 1.0,

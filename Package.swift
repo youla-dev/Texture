@@ -14,16 +14,27 @@ let package = Package(
         .target(
             name: "Texture",
             dependencies: [
-                .product(name: "IGListKit", package: "IGListKit")
+                .product(name: "IGListKit", package: "IGListKit"),
+                .product(name: "IGListDiffKit", package: "IGListKit")
             ],
             path: "Source",
             publicHeadersPath: ".",
             cSettings: [
                 .headerSearchPath("Private"),
                 .headerSearchPath("Details"),
+                .headerSearchPath("Details/Transactions"),
+                .headerSearchPath("Base"),
+                .headerSearchPath("Layout")
+            ],
+            cxxSettings: [
+                .headerSearchPath("Private"),
+                .headerSearchPath("Details"),
+                .headerSearchPath("Details/Transactions"),
                 .headerSearchPath("Base"),
                 .headerSearchPath("Layout")
             ]
         )
-    ]
+    ],
+    cLanguageStandard: .c11,
+    cxxLanguageStandard: .cxx11
 )
