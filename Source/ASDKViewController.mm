@@ -165,6 +165,10 @@
     [_node recursivelyEnsureDisplaySynchronously:YES];
   }
   [super viewDidLayoutSubviews];
+
+  if (!AS_AT_LEAST_IOS11) {
+    [self _updateNodeFallbackSafeArea];
+  }
 }
 
 - (void)_updateNodeFallbackSafeArea
@@ -282,12 +286,21 @@ ASVisibilityDepthImplementation;
 
 - (UIEdgeInsets)additionalSafeAreaInsets
 {
-  return super.additionalSafeAreaInsets;
+  if (AS_AVAILABLE_IOS_TVOS(11.0, 11.0)) {
+    return super.additionalSafeAreaInsets;
+  }
+
+  return _fallbackAdditionalSafeAreaInsets;
 }
 
 - (void)setAdditionalSafeAreaInsets:(UIEdgeInsets)additionalSafeAreaInsets
 {
-  [super setAdditionalSafeAreaInsets:additionalSafeAreaInsets];
+  if (AS_AVAILABLE_IOS_TVOS(11.0, 11.0)) {
+    [super setAdditionalSafeAreaInsets:additionalSafeAreaInsets];
+  } else {
+    _fallbackAdditionalSafeAreaInsets = additionalSafeAreaInsets;
+    [self _updateNodeFallbackSafeArea];
+  }
 }
 
 #pragma mark - ASTraitEnvironment

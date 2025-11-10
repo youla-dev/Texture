@@ -165,7 +165,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeDidStartFetchingData:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeDidStartFetchingData:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node will load image from cache
@@ -174,7 +174,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeWillLoadImageFromCache:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeWillLoadImageFromCache:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node finished loading image from cache
@@ -183,7 +183,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeDidLoadImageFromCache:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeDidLoadImageFromCache:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node failed to load image from cache
@@ -192,7 +192,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeDidFailToLoadImageFromCache:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeDidFailToLoadImageFromCache:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node will load image from network
@@ -201,7 +201,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeWillLoadImageFromNetwork:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeWillLoadImageFromNetwork:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node will start display
@@ -210,7 +210,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeWillStartDisplayAsynchronously:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeWillStartDisplayAsynchronously:(ASNetworkImageNode *)imageNode;
 
 /**
  * Notification that the image node finished downloading an image, with additional info.
@@ -251,7 +251,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * @discussion Called on the main thread.
  */
-- (void)imageNodeDidFinishDecoding:(ASNetworkImageNode *)imageNode NS_SWIFT_UI_ACTOR;
+- (void)imageNodeDidFinishDecoding:(ASNetworkImageNode *)imageNode;
 
 
 @end

@@ -23,7 +23,7 @@ final class SearchViewController: ASDKViewController<ASCollectionNode> {
     let searchToken = SearchToken()
     var filterString = ""
     
-    override init() {
+    init() {
         let flowLayout = UICollectionViewFlowLayout()
         super.init(node: ASCollectionNode(collectionViewLayout: flowLayout))
         adapter.setASDKCollectionNode(node)

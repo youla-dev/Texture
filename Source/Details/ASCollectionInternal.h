@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class ASCollectionNode;
 @class ASDataController;
 @class ASRangeController;
+@class _ASHierarchyChangeSet;
 
 @interface ASCollectionView ()
 - (instancetype)_initWithFrame:(CGRect)frame collectionViewLayout:(UICollectionViewLayout *)layout layoutFacilitator:(nullable id<ASCollectionViewLayoutFacilitatorProtocol>)layoutFacilitator owningNode:(nullable ASCollectionNode *)owningNode;

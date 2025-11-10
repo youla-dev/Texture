@@ -944,15 +944,14 @@ if (shouldApply) { _layer.layerProperty = (layerValueExpr); } else { ASDisplayNo
 
 - (UISemanticContentAttribute)semanticContentAttribute
 {
-  AS::MutexLocker l(__instanceLock__);
-  return _semanticContentAttribute;
+  _bridge_prologue_read;
+  return _getFromViewOnly(semanticContentAttribute);
 }
 
 - (void)setSemanticContentAttribute:(UISemanticContentAttribute)semanticContentAttribute
 {
-  AS::MutexLocker l(__instanceLock__);
+  _bridge_prologue_write;
   _setToViewOnly(semanticContentAttribute, semanticContentAttribute);
-  _semanticContentAttribute = semanticContentAttribute;
 #if YOGA
   [self semanticContentAttributeDidChange:semanticContentAttribute];
 #endif
@@ -963,6 +962,11 @@ if (shouldApply) { _layer.layerProperty = (layerValueExpr); } else { ASDisplayNo
   _bridge_prologue_read;
   ASDisplayNodeAssert(!_flags.layerBacked, @"Danger: this property is undefined on layer-backed nodes.");
   UIEdgeInsets margins = _getFromViewOnly(layoutMargins);
+
+  if (!AS_AT_LEAST_IOS11 && self.insetsLayoutMarginsFromSafeArea) {
+    UIEdgeInsets safeArea = self.safeAreaInsets;
+    margins = ASConcatInsets(margins, safeArea);
+  }
 
   return margins;
 }
@@ -1001,10 +1005,11 @@ if (shouldApply) { _layer.layerProperty = (layerValueExpr); } else { ASDisplayNo
 {
   _bridge_prologue_read;
 
-  if (!_flags.layerBacked && _loaded(self)) {
-    return self.view.safeAreaInsets;
+  if (AS_AVAILABLE_IOS_TVOS(11.0, 11.0)) {
+    if (!_flags.layerBacked && _loaded(self)) {
+      return self.view.safeAreaInsets;
+    }
   }
-
   return _fallbackSafeAreaInsets;
 }
 
@@ -1024,11 +1029,13 @@ if (shouldApply) { _layer.layerProperty = (layerValueExpr); } else { ASDisplayNo
 
     _flags.fallbackInsetsLayoutMarginsFromSafeArea = insetsLayoutMarginsFromSafeArea;
 
-    if (!_flags.layerBacked) {
-      _setToViewOnly(insetsLayoutMarginsFromSafeArea, insetsLayoutMarginsFromSafeArea);
+    if (AS_AVAILABLE_IOS_TVOS(11.0, 11.0)) {
+      if (!_flags.layerBacked) {
+        _setToViewOnly(insetsLayoutMarginsFromSafeArea, insetsLayoutMarginsFromSafeArea);
+      }
     }
 
-    shouldNotifyAboutUpdate = _loaded(self) && _flags.layerBacked;
+    shouldNotifyAboutUpdate = _loaded(self) && (!AS_AT_LEAST_IOS11 || _flags.layerBacked);
   }
 
   if (shouldNotifyAboutUpdate) {
@@ -1078,20 +1085,31 @@ if (shouldApply) { _layer.layerProperty = (layerValueExpr); } else { ASDisplayNo
 - (CACornerMask)layerMaskedCorners
 {
   _bridge_prologue_read;
-  return _getFromLayer(maskedCorners);
+  if (AS_AVAILABLE_IOS_TVOS(11, 11)) {
+    return _getFromLayer(maskedCorners);
+  } else {
+    return kASCACornerAllCorners;
+  }
 }
 
 - (void)setLayerMaskedCorners:(CACornerMask)newLayerMaskedCorners
 {
   _bridge_prologue_write;
-  _setToLayer(maskedCorners, newLayerMaskedCorners);
+  if (AS_AVAILABLE_IOS_TVOS(11, 11)) {
+    _setToLayer(maskedCorners, newLayerMaskedCorners);
+  } else {
+    ASDisplayNodeAssert(newLayerMaskedCorners == kASCACornerAllCorners,
+                        @"Cannot change maskedCorners property in iOS < 11 while using DefaultSlowCALayer rounding.");
+  }
 }
 
 - (BOOL)_locked_insetsLayoutMarginsFromSafeArea
 {
   DISABLED_ASAssertLocked(__instanceLock__);
-  if (!_flags.layerBacked) {
-    return _getFromViewOnly(insetsLayoutMarginsFromSafeArea);
+  if (AS_AVAILABLE_IOS_TVOS(11.0, 11.0)) {
+    if (!_flags.layerBacked) {
+      return _getFromViewOnly(insetsLayoutMarginsFromSafeArea);
+    }
   }
   return _flags.fallbackInsetsLayoutMarginsFromSafeArea;
 }
@@ -1119,17 +1137,6 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
 
 @implementation ASDisplayNode (UIViewBridgeAccessibility)
 
-// Walks up the view tree to nil out all the cached accsesibilityElements. This is required when changing
-// accessibility properties like accessibilityViewIsModal.
-- (void)invalidateAccessibilityElements
-{
-  // we want to check if we are on the main thread first, since _loaded checks the layer and can only be done on main
-  if (ASDisplayNodeThreadIsMain() && _loaded(self)) {
-    self.view.accessibilityElements = nil;
-    [self.supernode invalidateAccessibilityElements];
-  }
-}
-
 - (BOOL)isAccessibilityElement
 {
   _bridge_prologue_read;
@@ -1153,10 +1160,11 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
   _bridge_prologue_write;
   NSString *oldAccessibilityLabel = _getFromViewOnly(accessibilityLabel);
   _setAccessibilityToViewAndProperty(_accessibilityLabel, accessibilityLabel, accessibilityLabel, accessibilityLabel);
-  {
+  if (AS_AVAILABLE_IOS_TVOS(11, 11)) {
     NSAttributedString *accessibilityAttributedLabel = accessibilityLabel ? [[NSAttributedString alloc] initWithString:accessibilityLabel] : nil;
     _setAccessibilityToViewAndProperty(_accessibilityAttributedLabel, accessibilityAttributedLabel, accessibilityAttributedLabel, accessibilityAttributedLabel);
   }
+
   // We need to update action name when it's changed to reflect the latest state.
   // Note: Update the custom action itself won't work when a11y is inside a list of custom actions
   // in which one action results in a name change in the next action. In that case the UIAccessibility
@@ -1192,7 +1200,7 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
 {
   _bridge_prologue_write;
   _setAccessibilityToViewAndProperty(_accessibilityHint, accessibilityHint, accessibilityHint, accessibilityHint);
-  {
+  if (AS_AVAILABLE_IOS_TVOS(11, 11)) {
     NSAttributedString *accessibilityAttributedHint = accessibilityHint ? [[NSAttributedString alloc] initWithString:accessibilityHint] : nil;
     _setAccessibilityToViewAndProperty(_accessibilityAttributedHint, accessibilityAttributedHint, accessibilityAttributedHint, accessibilityAttributedHint);
   }
@@ -1222,7 +1230,7 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
 {
   _bridge_prologue_write;
   _setAccessibilityToViewAndProperty(_accessibilityValue, accessibilityValue, accessibilityValue, accessibilityValue);
-  {
+  if (AS_AVAILABLE_IOS_TVOS(11, 11)) {
     NSAttributedString *accessibilityAttributedValue = accessibilityValue ? [[NSAttributedString alloc] initWithString:accessibilityValue] : nil;
     _setAccessibilityToViewAndProperty(_accessibilityAttributedValue, accessibilityAttributedValue, accessibilityAttributedValue, accessibilityAttributedValue);
   }
@@ -1286,13 +1294,7 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
 - (void)setAccessibilityElementsHidden:(BOOL)accessibilityElementsHidden
 {
   _bridge_prologue_write;
-  BOOL oldHiddenValue = _getFromViewOnly(accessibilityElementsHidden);
   _setAccessibilityToViewAndProperty(_flags.accessibilityElementsHidden, accessibilityElementsHidden, accessibilityElementsHidden, accessibilityElementsHidden);
-
-  // if we made a change, we need to clear the view's accessibilityElements cache.
-  if (self.isNodeLoaded && oldHiddenValue != accessibilityElementsHidden) {
-    [self invalidateAccessibilityElements];
-  }
 }
 
 - (BOOL)accessibilityViewIsModal
@@ -1304,15 +1306,8 @@ nodeProperty = nodeValueExpr; _setToViewOnly(viewAndPendingViewStateProperty, vi
 - (void)setAccessibilityViewIsModal:(BOOL)accessibilityViewIsModal
 {
   _bridge_prologue_write;
-  BOOL oldAccessibilityViewIsModal = _getFromViewOnly(accessibilityViewIsModal);
   _setAccessibilityToViewAndProperty(_flags.accessibilityViewIsModal, accessibilityViewIsModal, accessibilityViewIsModal, accessibilityViewIsModal);
-  
-  // if we made a change, we need to clear the view's accessibilityElements cache.
-  if (self.isNodeLoaded && oldAccessibilityViewIsModal != accessibilityViewIsModal) {
-    [self invalidateAccessibilityElements];
-  }
 }
-
 
 - (BOOL)shouldGroupAccessibilityChildren
 {

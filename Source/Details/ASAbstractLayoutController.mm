@@ -81,15 +81,15 @@ CGRect CGRectExpandToRangeWithScrollableDirections(CGRect rect, ASRangeTuningPar
 }
 
 @interface ASAbstractLayoutController () {
-  std::vector<std::vector<ASRangeTuningParameters> > _tuningParameters;
+  std::vector<std::vector<ASRangeTuningParameters>> _tuningParameters;
 }
 @end
 
 @implementation ASAbstractLayoutController
 
-+ (std::vector<std::vector<ASRangeTuningParameters> >)defaultTuningParameters
++ (std::vector<std::vector<ASRangeTuningParameters>>)defaultTuningParameters
 {
-  auto tuningParameters = std::vector<std::vector<ASRangeTuningParameters> > (ASLayoutRangeModeCount, std::vector<ASRangeTuningParameters> (ASLayoutRangeTypeCount));
+  auto tuningParameters = std::vector<std::vector<ASRangeTuningParameters>> (ASLayoutRangeModeCount, std::vector<ASRangeTuningParameters> (ASLayoutRangeTypeCount));
 
   tuningParameters[ASLayoutRangeModeFull][ASLayoutRangeTypeDisplay] = {
     .leadingBufferScreenfuls = 1.0,

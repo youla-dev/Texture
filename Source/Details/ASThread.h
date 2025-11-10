@@ -20,7 +20,7 @@
 #import "ASObjectDescriptionHelpers.h"
 #import "ASRecursiveUnfairLock.h"
 
-ASDISPLAYNODE_INLINE AS_WARN_UNUSED_RESULT BOOL ASDisplayNodeThreadIsMain(void)
+ASDISPLAYNODE_INLINE AS_WARN_UNUSED_RESULT BOOL ASDisplayNodeThreadIsMain()
 {
   return 0 != pthread_main_np();
 }
@@ -159,7 +159,11 @@ namespace AS {
           success = os_unfair_lock_trylock(&_unfair);
           break;
         case RecursiveUnfair:
-          success = ASRecursiveUnfairLockTryLock(&_runfair);
+          if (@available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)) {
+            success = ASRecursiveUnfairLockTryLock(&_runfair);
+          } else {
+            success = _recursive.try_lock();
+          }
           break;
       }
       if (success) {
@@ -180,7 +184,11 @@ namespace AS {
           os_unfair_lock_lock(&_unfair);
           break;
         case RecursiveUnfair:
-          ASRecursiveUnfairLockLock(&_runfair);
+          if (@available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)) {
+            ASRecursiveUnfairLockLock(&_runfair);
+          } else {
+            _recursive.lock();
+          }
           break;
       }
       DidLock();
@@ -199,7 +207,11 @@ namespace AS {
           os_unfair_lock_unlock(&_unfair);
           break;
         case RecursiveUnfair:
-          ASRecursiveUnfairLockUnlock(&_runfair);
+          if (@available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)) {
+            ASRecursiveUnfairLockUnlock(&_runfair);
+          } else {
+            _recursive.unlock();
+          }
           break;
       }
     }
@@ -217,13 +229,19 @@ namespace AS {
       // Check if we can use unfair lock and store in static var.
       static dispatch_once_t onceToken;
       dispatch_once(&onceToken, ^{
-        gMutex_unfair = YES;
+        if (AS_AVAILABLE_IOS_TVOS(10, 10)) {
+          gMutex_unfair = YES;
+        }
       });
       
       if (recursive) {
         if (gMutex_unfair) {
           _type = RecursiveUnfair;
-          _runfair = AS_RECURSIVE_UNFAIR_LOCK_INIT;
+          if (@available(macOS 10.12, iOS 10.0, tvOS 10.0, watchOS 3.0, *)) {
+            _runfair = AS_RECURSIVE_UNFAIR_LOCK_INIT;
+          } else {
+            new (&_recursive) std::recursive_mutex();
+          }
         } else {
           _type = Recursive;
           new (&_recursive) std::recursive_mutex();

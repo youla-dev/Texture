@@ -13,11 +13,11 @@
 #import <pthread.h>
 #import "ASBaseDefines.h"
 
-//#if !defined(NS_BLOCK_ASSERTIONS)
-//  #define ASDISPLAYNODE_ASSERTIONS_ENABLED 1
-//#else
+#if !defined(NS_BLOCK_ASSERTIONS)
+  #define ASDISPLAYNODE_ASSERTIONS_ENABLED 1
+#else
   #define ASDISPLAYNODE_ASSERTIONS_ENABLED 0
-//#endif
+#endif
 
 /**
  * Note: In some cases it would be sufficient to do e.g.:

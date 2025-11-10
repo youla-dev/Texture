@@ -327,9 +327,11 @@
   CFTimeInterval timeBetweenLastFire;
   if (self.lastDisplayLinkFire == 0) {
     timeBetweenLastFire = 0;
-  } else {
+  } else if (AS_AVAILABLE_IOS_TVOS(10, 10)) {
     timeBetweenLastFire = displayLink.targetTimestamp - displayLink.timestamp;
-  } 
+  } else {
+    timeBetweenLastFire = CACurrentMediaTime() - self.lastDisplayLinkFire;
+  }
   self.lastDisplayLinkFire = CACurrentMediaTime();
   
   _playHead += timeBetweenLastFire;

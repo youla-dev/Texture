@@ -1,14 +1,43 @@
 {
-  "pins" : [
-    {
-      "identity" : "iglistkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Instagram/IGListKit.git",
-      "state" : {
-        "revision" : "36da20119ca70c0a8b46ef0acc93b3bcb5a9ea69",
-        "version" : "4.0.0"
+  "object": {
+    "pins": [
+      {
+        "package": "IGListKit",
+        "repositoryURL": "https://github.com/youla-dev/IGListKit",
+        "state": {
+          "branch": "spmNumber10",
+          "revision": "979eca9b2da15e35af36f4613452dd6e07641969",
+          "version": null
+        }
+      },
+      {
+        "package": "PINCache",
+        "repositoryURL": "https://github.com/pinterest/PINCache.git",
+        "state": {
+          "branch": null,
+          "revision": "2fb85948463292c2e824148cf17dc62a4c217a94",
+          "version": "3.0.4"
+        }
+      },
+      {
+        "package": "PINOperation",
+        "repositoryURL": "https://github.com/pinterest/PINOperation.git",
+        "state": {
+          "branch": null,
+          "revision": "a74f978733bdaf982758bfa23d70a189f4b4c1b6",
+          "version": "1.2.3"
+        }
+      },
+      {
+        "package": "PINRemoteImage",
+        "repositoryURL": "https://github.com/pinterest/PINRemoteImage.git",
+        "state": {
+          "branch": null,
+          "revision": "37022d0fb9359ce33fa06028d03382c8b9957c62",
+          "version": "3.0.4"
+        }
       }
-    }
-  ],
-  "version" : 2
+    ]
+  },
+  "version": 1
 }

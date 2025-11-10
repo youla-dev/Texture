@@ -348,9 +348,11 @@ static NSString * const kCellReuseIdentifier = @"_ASTableViewCell";
   [self registerClass:_ASTableViewCell.class forCellReuseIdentifier:kCellReuseIdentifier];
   
   // iOS 11 automatically uses estimated heights, so disable those (see PR #485)
-  super.estimatedRowHeight = 0.0;
-  super.estimatedSectionHeaderHeight = 0.0;
-  super.estimatedSectionFooterHeight = 0.0;
+  if (AS_AT_LEAST_IOS11) {
+    super.estimatedRowHeight = 0.0;
+    super.estimatedSectionHeaderHeight = 0.0;
+    super.estimatedSectionFooterHeight = 0.0;
+  }
   
   return self;
 }
@@ -1304,11 +1306,6 @@ static NSString * const kCellReuseIdentifier = @"_ASTableViewCell";
   }
   _deceleratingVelocity = CGPointZero;
 
-  for (_ASTableViewCell *tableViewCell in _cellsForVisibilityUpdates) {
-    [[tableViewCell node] cellNodeVisibilityEvent:ASCellNodeVisibilityEventDidStopScrolling
-                                          inScrollView:scrollView
-                                         withCellFrame:tableViewCell.frame];
-  }
   if (_asyncDelegateFlags.scrollViewDidEndDecelerating) {
       [_asyncDelegate scrollViewDidEndDecelerating:scrollView];
   }
@@ -1489,7 +1486,7 @@ static NSString * const kCellReuseIdentifier = @"_ASTableViewCell";
 
 - (void)_beginBatchFetchingIfNeededWithContentOffset:(CGPoint)contentOffset velocity:(CGPoint)velocity
 {
-  if (ASDisplayShouldFetchBatchForScrollView(self, self.scrollDirection, ASScrollDirectionVerticalDirections, contentOffset, velocity, NO)) {
+  if (ASDisplayShouldFetchBatchForScrollView(self, self.scrollDirection, ASScrollDirectionVerticalDirections, contentOffset, velocity)) {
     [self _beginBatchFetching];
   }
 }
@@ -1682,9 +1679,6 @@ static NSString * const kCellReuseIdentifier = @"_ASTableViewCell";
   LOG(@"--- UITableView endUpdates");
   ASPerformBlockWithoutAnimation(!changeSet.animated, ^{
     [super endUpdates];
-    if (numberOfUpdates > 0 && ASActivateExperimentalFeature(ASExperimentalRangeUpdateOnChangesetUpdate)) {
-      [self->_rangeController setNeedsUpdate];
-    }
     [self->_rangeController updateIfNeeded];
     [self _scheduleCheckForBatchFetchingForNumberOfChanges:numberOfUpdates];
   });
