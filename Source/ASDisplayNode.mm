@@ -255,9 +255,16 @@ static ASDisplayNodeMethodOverrides GetASDisplayNodeMethodOverrides(Class c)
 }
 
 #if !AS_INITIALIZE_FRAMEWORK_MANUALLY
-__attribute__((constructor)) static void ASLoadFrameworkInitializer(void)
+__attribute__((constructor)) static void ASLoadFrameworkInitializerOnConstructor(void)
 {
-  ASInitializeFrameworkMainThread();
+  ASInitializeFrameworkMainThreadOnConstructor();
+}
+#endif
+
+#if !AS_INITIALIZE_FRAMEWORK_MANUALLY
+__attribute__((destructor)) static void ASLoadFrameworkInitializerOnDestructor(void)
+{
+  ASInitializeFrameworkMainThreadOnDestructor();
 }
 #endif
 
@@ -436,14 +443,13 @@ ASSynthesizeLockingMethodsWithMutex(__instanceLock__);
 
 - (void)asyncTraitCollectionDidChangeWithPreviousTraitCollection:(ASPrimitiveTraitCollection)previousTraitCollection
 {
-  if (@available(iOS 13.0, tvOS 10.0, *)) {
-    // When changing between light and dark mode, often the entire node needs to re-render.
-    // This change doesn't happen frequently so it's fairly safe to render nodes again
-    __instanceLock__.lock();
-    BOOL loaded = _loaded(self);
-    ASPrimitiveTraitCollection primitiveTraitCollection = _primitiveTraitCollection;
-    __instanceLock__.unlock();
-    if (primitiveTraitCollection.userInterfaceStyle != previousTraitCollection.userInterfaceStyle) {
+  // When changing between light and dark mode, often the entire node needs to re-render.
+  // This change doesn't happen frequently so it's fairly safe to render nodes again
+  __instanceLock__.lock();
+  BOOL loaded = _loaded(self);
+  ASPrimitiveTraitCollection primitiveTraitCollection = _primitiveTraitCollection;
+  __instanceLock__.unlock();
+  if (primitiveTraitCollection.userInterfaceStyle != previousTraitCollection.userInterfaceStyle) {
       if (loaded) {
         // we need to run that on main thread, cause accessing CALayer properties.
         // It seems than in iOS 13 sometimes it causes deadlock.
@@ -471,7 +477,6 @@ ASSynthesizeLockingMethodsWithMutex(__instanceLock__);
           
           [self setNeedsDisplay];
         });
-      }
     }
   }
 }
@@ -541,12 +546,10 @@ ASSynthesizeLockingMethodsWithMutex(__instanceLock__);
       self.opaque = NO;
     }
       
-#if !TARGET_OS_MACCATALYST
     // CAEAGLLayer
     if([[view.layer class] isSubclassOfClass:[CAEAGLLayer class]]){
       _flags.canClearContentsOfLayer = NO;
     }
-#endif
   }
 
   return view;
@@ -830,7 +833,7 @@ ASSynthesizeLockingMethodsWithMutex(__instanceLock__);
     }
 
     _fallbackSafeAreaInsets = insets;
-    needsManualUpdate = !AS_AT_LEAST_IOS11 || _flags.layerBacked;
+    needsManualUpdate = _flags.layerBacked;
     updatesLayoutMargins = needsManualUpdate && [self _locked_insetsLayoutMarginsFromSafeArea];
   }
 
@@ -851,7 +854,7 @@ ASSynthesizeLockingMethodsWithMutex(__instanceLock__);
   CGRect bounds = self.bounds;
 
   for (ASDisplayNode *child in self.subnodes) {
-    if (AS_AT_LEAST_IOS11 && !child.layerBacked) {
+    if (!child.layerBacked) {
       // In iOS 11 view-backed nodes already know what their safe area is.
       continue;
     }
@@ -1627,6 +1630,21 @@ void recursivelyTriggerDisplayForLayer(CALayer *layer, BOOL shouldBlock)
   });
 }
 
+- (void)updateSemanticContentAttributeWithAttribute:(UISemanticContentAttribute)attribute
+{
+  __instanceLock__.lock();
+  UISemanticContentAttribute oldAttribute = _semanticContentAttribute;
+  _semanticContentAttribute = attribute;
+  __instanceLock__.unlock();
+
+  ASPerformBlockOnMainThread(^{
+    // If the value has changed we should attempt to relayout.
+    if (attribute != oldAttribute) {
+      [self setNeedsLayout];
+    }
+  });
+}
+
 - (void)recursivelySetDisplaySuspended:(BOOL)flag
 {
   _recursivelySetDisplaySuspended(self, nil, flag);
@@ -2096,11 +2114,18 @@ ASDISPLAYNODE_INLINE BOOL subtreeIsRasterized(ASDisplayNode *node) {
   __instanceLock__.lock();
     NSUInteger subnodesCount = _subnodes.count;
   __instanceLock__.unlock();
+
   if (subnodeIndex > subnodesCount || subnodeIndex < 0) {
     ASDisplayNodeFailAssert(@"Cannot insert a subnode at index %ld. Count is %ld", (long)subnodeIndex, (long)subnodesCount);
     return;
   }
-  
+
+  // Check if subnode is already a in _subnodes. If so make sure the subnodeIndex will not be out of bounds once we call [subnode removeFromSupernode]
+  if (subnode.supernode == self && subnodeIndex >= subnodesCount) {
+    ASDisplayNodeFailAssert(@"node %@ is already a subnode of %@. index %ld will be out of bounds once we call [subnode removeFromSupernode]. This can be caused by using automaticallyManagesSubnodes while also calling addSubnode explicitly.", subnode, self, subnodeIndex);
+    return;
+  }
+
   // Disable appearance methods during move between supernodes, but make sure we restore their state after we do our thing
   ASDisplayNode *oldParent = subnode.supernode;
   BOOL disableNotifications = shouldDisableNotificationsForMovingBetweenParents(oldParent, self);
